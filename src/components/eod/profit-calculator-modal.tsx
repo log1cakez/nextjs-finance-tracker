@@ -53,7 +53,7 @@ export function ProfitCalculatorModal({ open, onClose }: ProfitCalculatorModalPr
   const [rateLoaded, setRateLoaded] = useState(false);
 
   useEffect(() => {
-    if (!open || rateLoaded) return;
+    if (!open) return;
     let cancelled = false;
     getCurrentUsdToPhpRate()
       .then((rate) => {
@@ -65,8 +65,9 @@ export function ProfitCalculatorModal({ open, onClose }: ProfitCalculatorModalPr
       });
     return () => {
       cancelled = true;
+      setRateLoaded(false);
     };
-  }, [open, rateLoaded]);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;

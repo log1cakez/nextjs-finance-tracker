@@ -14,6 +14,27 @@ export function envUsdToPhpFallback(): number {
   return n;
 }
 
+/**
+ * Live USD -> PHP rate straight from the exchange-rate API, cached by Next's fetch
+ * layer for an hour (mirrors the Python calculator's `ttl=3600`). Returns null on
+ * any failure so the caller can fall back to the daily DB-cached rate.
+ */
+export async function fetchLiveUsdToPhpRate(): Promise<number | null> {
+  try {
+    const res = await fetch("https://open.er-api.com/v6/latest/USD", {
+      next: { revalidate: 3600 },
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { result?: string; rates?: Record<string, number> };
+    if (data.result !== "success") return null;
+    const php = data.rates?.PHP;
+    if (typeof php !== "number" || !Number.isFinite(php) || php <= 0) return null;
+    return php;
+  } catch {
+    return null;
+  }
+}
+
 export async function getUsdToPhpRateFromDbOrEnv(): Promise<number> {
   try {
     const row = await getDb().query.appFxRates.findFirst({
