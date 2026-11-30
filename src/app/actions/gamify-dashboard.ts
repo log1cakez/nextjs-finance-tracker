@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { gamifyQuestCompletions, gamifyQuests, gamifyStats } from "@/db/schema";
 import { getGamifyProfile } from "@/app/actions/gamify-profile";
 import { ensureDefaultGamifyStats } from "@/app/actions/gamify-stats";
+import { GAMIFY_BACKFILL_DAYS } from "@/lib/gamify-completion";
 import { levelProgressForXp, type LevelProgress } from "@/lib/gamify-level";
 import type { GamifyXpMode } from "@/lib/gamify-xp";
 import {
@@ -12,6 +13,7 @@ import {
   isDueOnDate,
   monthlyPeriodKey,
   parseDaysOfWeekJson,
+  periodKeyForCadence,
   sundayOfWeek,
   weeklyPeriodKey,
   type QuestCadence,
@@ -69,6 +71,23 @@ export type GamifyDashboardData = {
   weekly: GamifyCadenceSection;
   monthly: GamifyCadenceSection;
   activity: GamifyActivity;
+  /** The last GAMIFY_BACKFILL_DAYS days before today, newest first, for logging missed quests. */
+  backfillDays: GamifyBackfillDay[];
+};
+
+export type GamifyBackfillQuest = {
+  id: string;
+  title: string;
+  xp: number;
+  cadence: QuestCadence;
+  stat: { id: string; name: string; icon: string; color: string };
+  /** Done for the period containing that day (the day itself for daily; its week/month otherwise). */
+  completed: boolean;
+};
+
+export type GamifyBackfillDay = {
+  date: string;
+  quests: GamifyBackfillQuest[];
 };
 
 const HEATMAP_DAYS = 70;
@@ -124,6 +143,7 @@ function emptyDashboard(): GamifyDashboardData {
     weekly: emptySection("weekly", weeklyPeriodKey()),
     monthly: emptySection("monthly", monthlyPeriodKey()),
     activity: buildActivity([], new Date()),
+    backfillDays: [],
   };
 }
 
@@ -211,6 +231,25 @@ export async function getGamifyDashboardData(): Promise<GamifyDashboardData> {
     return { cadence, periodKey, quests: questSummaries, earnedXp, possibleXp };
   }
 
+  // Last N days (newest first) with the quests that were due, so missed ones can be logged late.
+  const todayUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const backfillDays: GamifyBackfillDay[] = [];
+  for (let offset = 1; offset <= GAMIFY_BACKFILL_DAYS; offset++) {
+    const day = new Date(todayUtc);
+    day.setUTCDate(day.getUTCDate() - offset);
+    const dayQuests: GamifyBackfillQuest[] = quests
+      .filter((q) => q.cadence !== "daily" || isDueOnDate(parseDaysOfWeekJson(q.daysOfWeekJson), day))
+      .map((q) => ({
+        id: q.id,
+        title: q.title,
+        xp: q.xp,
+        cadence: q.cadence,
+        stat: { id: q.stat.id, name: q.stat.name, icon: q.stat.icon, color: q.stat.color },
+        completed: completedSet.has(completionKey(q.id, periodKeyForCadence(q.cadence, day))),
+      }));
+    backfillDays.push({ date: dailyPeriodKey(day), quests: dayQuests });
+  }
+
   return {
     characterName: profile.characterName,
     xpMode: profile.xpMode,
@@ -220,5 +259,6 @@ export async function getGamifyDashboardData(): Promise<GamifyDashboardData> {
     weekly: buildSection("weekly"),
     monthly: buildSection("monthly"),
     activity: buildActivity(completions, now),
+    backfillDays,
   };
 }

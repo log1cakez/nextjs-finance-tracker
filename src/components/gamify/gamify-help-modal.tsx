@@ -64,6 +64,10 @@ export function GamifyHelpModal({ onClose }: { onClose: () => void }) {
             a new day starts, only if a full day passes with nothing done. Your last ~10 weeks of activity
             show as a heatmap under the streak counter.
           </p>
+          <p>
+            Forgot to log yesterday? Hit 📅 LOG PAST DAY (or click a recent square on the heatmap) to tick off
+            quests for any of the last 7 days. You get the XP and the day counts toward your streak.
+          </p>
         </Section>
 
         <Section title="XP MODES" color="var(--gb-magenta)">
