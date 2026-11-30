@@ -4,14 +4,14 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { gamifyQuestCompletions, gamifyQuestCadence, gamifyQuests } from "@/db/schema";
+import { gamifyQuestCadence, gamifyQuests } from "@/db/schema";
 import {
-  isDueOnDate,
-  parseDaysOfWeekJson,
-  periodKeyForCadence,
-  WEEKDAY_LABELS,
-  type QuestCadence,
-} from "@/lib/gamify-period";
+  GAMIFY_BACKFILL_DAYS,
+  isBackfillableDay,
+  parseUtcDay,
+  toggleQuestCompletionForDay,
+} from "@/lib/gamify-completion";
+import { WEEKDAY_LABELS, type QuestCadence } from "@/lib/gamify-period";
 import { getSessionUserId } from "@/lib/session";
 
 const cadenceEnum = z.enum(gamifyQuestCadence.enumValues);
@@ -189,43 +189,37 @@ export async function toggleGamifyQuestCompletion(
   if (typeof questId !== "string" || !z.string().uuid().safeParse(questId).success) {
     return { error: "Invalid quest" };
   }
-  const db = getDb();
-  const quest = await db.query.gamifyQuests.findFirst({
-    where: and(eq(gamifyQuests.id, questId), eq(gamifyQuests.userId, userId)),
-    with: { stat: true },
-  });
-  if (!quest) {
-    return { error: "Quest not found" };
-  }
-  const periodKey = periodKeyForCadence(quest.cadence);
-  const existing = await db.query.gamifyQuestCompletions.findFirst({
-    where: and(
-      eq(gamifyQuestCompletions.questId, quest.id),
-      eq(gamifyQuestCompletions.periodKey, periodKey),
-      eq(gamifyQuestCompletions.userId, userId),
-    ),
-  });
-  if (existing) {
-    await db
-      .delete(gamifyQuestCompletions)
-      .where(and(eq(gamifyQuestCompletions.id, existing.id), eq(gamifyQuestCompletions.userId, userId)));
-  } else {
-    if (quest.cadence === "daily" && !isDueOnDate(parseDaysOfWeekJson(quest.daysOfWeekJson))) {
-      return { error: "This quest isn't scheduled for today." };
-    }
-    await db.insert(gamifyQuestCompletions).values({
-      userId,
-      questId: quest.id,
-      statId: quest.statId,
-      questTitle: quest.title,
-      statName: quest.stat.name,
-      statIcon: quest.stat.icon,
-      statColor: quest.stat.color,
-      cadence: quest.cadence,
-      xpAwarded: quest.xp,
-      periodKey,
-    });
+  const result = await toggleQuestCompletionForDay(userId, questId, new Date(), { backfill: false });
+  if (result.error) {
+    return { error: result.error };
   }
   revalidatePath("/gamify");
   return { success: true };
+}
+
+/**
+ * Logs (or un-logs) a quest for a past day the user forgot to record. Limited to the last
+ * GAMIFY_BACKFILL_DAYS days. XP counts like normal and the day shows in the streak.
+ */
+export async function toggleGamifyQuestCompletionOnDate(
+  questId: string,
+  date: string,
+): Promise<{ error?: string }> {
+  const userId = await getSessionUserId();
+  if (!userId) {
+    return { error: "Sign in required" };
+  }
+  if (!z.string().uuid().safeParse(questId).success) {
+    return { error: "Invalid quest" };
+  }
+  const day = parseUtcDay(date);
+  if (!day || !isBackfillableDay(day)) {
+    return { error: `You can only log quests for the last ${GAMIFY_BACKFILL_DAYS} days.` };
+  }
+  const result = await toggleQuestCompletionForDay(userId, questId, day, { backfill: true });
+  if (result.error) {
+    return result;
+  }
+  revalidatePath("/gamify");
+  return {};
 }

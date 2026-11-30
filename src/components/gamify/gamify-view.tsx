@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { GamifyDashboardData, GamifyQuestSummary } from "@/app/actions/gamify-dashboard";
 import { useCenterToast } from "@/components/center-toast";
 import { CharacterPanel } from "@/components/gamify/character-panel";
+import { DayLogModal } from "@/components/gamify/day-log-modal";
 import { GamifyHelpModal } from "@/components/gamify/gamify-help-modal";
 import { GamifySettingsModal } from "@/components/gamify/gamify-settings-modal";
 import { GamifySoundProvider, useGamifySound } from "@/components/gamify/gamify-sound-provider";
@@ -43,6 +44,7 @@ function GamifyViewInner({ data }: { data: GamifyDashboardData }) {
   const [showRanks, setShowRanks] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  const [logDate, setLogDate] = useState<string | null>(null);
   const [levelUpKey, setLevelUpKey] = useState(0);
   const [shaking, setShaking] = useState(false);
   const [leveledUpStatIds, setLeveledUpStatIds] = useState<Set<string>>(new Set());
@@ -120,7 +122,11 @@ function GamifyViewInner({ data }: { data: GamifyDashboardData }) {
       </div>
       <div className="space-y-6">
         <CharacterPanel characterName={data.characterName} character={data.character} />
-        <StreakHeatmap activity={data.activity} />
+        <StreakHeatmap
+          activity={data.activity}
+          loggableDates={data.backfillDays.map((d) => d.date)}
+          onLogDay={setLogDate}
+        />
         <StatGrid stats={data.stats} leveledUpStatIds={leveledUpStatIds} />
         <div>
           <div className="mb-3 flex items-center justify-between">
@@ -155,6 +161,9 @@ function GamifyViewInner({ data }: { data: GamifyDashboardData }) {
         <GamifySettingsModal xpMode={data.xpMode} onClose={() => setShowSettings(false)} />
       ) : null}
       {showHelp ? <GamifyHelpModal onClose={() => setShowHelp(false)} /> : null}
+      {logDate ? (
+        <DayLogModal days={data.backfillDays} initialDate={logDate} onClose={() => setLogDate(null)} />
+      ) : null}
       <LevelUpBurst trigger={levelUpKey} level={data.character.level} name={data.characterName} />
       {/* Modals portal here (not document.body) so they still see the --gb-* theme vars. */}
       <div id="gamify-portal-root" />
