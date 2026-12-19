@@ -14,7 +14,7 @@ import { eodMonthJournalDataStamp } from "@/lib/eod-journal-month-stamp";
 
 export const runtime = "nodejs";
 
-const SYSTEM = `You are an experienced trading journal reviewer. The user logs end-of-day (EOD) trading sessions in a structured journal (sessions, timeframes, POI, trend, position, risk, results, RRR, remarks—not dollar P&L).
+const SYSTEM = `You are an experienced trading journal reviewer. The user logs end-of-day (EOD) trading sessions in a structured journal (sessions, timeframes, POI, trend, position, risk, results, RRR, remark tags, free-text comments—not dollar P&L).
 
 Your job: interpret ONLY the JSON stats and per-entry summaries provided. Write a short, supportive review for that calendar month.
 

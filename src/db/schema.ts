@@ -407,7 +407,10 @@ export const eodTrackerRows = pgTable("eod_tracker_row", {
   /** Discrete entry time, HH:MM in 24h, restricted to 30-minute intervals. */
   entryTime: text("entry_time").notNull().default(""),
   entryTf: text("entry_tf").notNull().default(""),
-  remarks: text("remarks").notNull().default(""),
+  /** JSON string[] — Remarks multi-select (see EOD_REMARK_GROUPS). */
+  remarksJson: text("remarks_json").notNull().default("[]"),
+  /** Free-text notes (formerly stored in `remarks`). */
+  comments: text("comments").notNull().default(""),
   /** External Notion (or other) page URL for this journal row. */
   notionUrl: text("notion_url").notNull().default(""),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),

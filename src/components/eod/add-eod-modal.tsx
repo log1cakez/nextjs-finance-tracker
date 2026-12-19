@@ -13,6 +13,7 @@ import {
   EOD_ENTRY_TIME_OPTIONS,
   EOD_POI_OPTIONS,
   EOD_POSITION_OPTIONS,
+  EOD_REMARK_GROUPS,
   EOD_RESULT_OPTIONS,
   EOD_RISK_TYPE_OPTIONS,
   EOD_RRR_OPTIONS,
@@ -21,7 +22,7 @@ import {
   EOD_TREND_OPTIONS,
 } from "@/lib/eod-tracker-options";
 import { useCenterToast } from "@/components/center-toast";
-import { MultiTagPicker } from "@/components/eod/eod-tag-field";
+import { GroupedMultiTagPicker, MultiTagPicker } from "@/components/eod/eod-tag-field";
 
 export type AddEodModalProps = {
   open: boolean;
@@ -119,7 +120,8 @@ export function AddEodModal({
         timeRange: "",
         entryTime: "",
         entryTf: "",
-        remarks: "",
+        remarks: [],
+        comments: "",
         notionUrl: "",
         tradingAccountId: null,
         netPnlCents: null,
@@ -141,7 +143,8 @@ export function AddEodModal({
   const [endTime, setEndTime] = useState(splitRange(seed.timeRange).end);
   const [entryTime, setEntryTime] = useState(seed.entryTime);
   const [entryTf, setEntryTf] = useState<string[]>(splitMultiValue(seed.entryTf));
-  const [remarks, setRemarks] = useState(seed.remarks);
+  const [remarks, setRemarks] = useState<string[]>(seed.remarks);
+  const [comments, setComments] = useState(seed.comments);
   const [notionUrl, setNotionUrl] = useState(seed.notionUrl);
   const [tradingAccountId, setTradingAccountId] = useState<string | null>(
     seed.tradingAccountId ?? null,
@@ -153,7 +156,7 @@ export function AddEodModal({
     setTrend(splitMultiValue(seed.trend)); setPosition(splitMultiValue(seed.position)); setRiskType(splitMultiValue(seed.riskType)); setResult(seed.result);
     setRrr(splitMultiValue(seed.rrr)); setTimeFormat("24h"); const t = splitRange(seed.timeRange); setStartTime(t.start); setEndTime(t.end);
     setEntryTime(seed.entryTime);
-    setEntryTf(splitMultiValue(seed.entryTf)); setRemarks(seed.remarks); setNotionUrl(seed.notionUrl);
+    setEntryTf(splitMultiValue(seed.entryTf)); setRemarks(seed.remarks); setComments(seed.comments); setNotionUrl(seed.notionUrl);
     setTradingAccountId(seed.tradingAccountId ?? null);
     setNetPnlInput(centsToInputString(seed.netPnlCents ?? null));
   }, [seed]);
@@ -176,6 +179,7 @@ export function AddEodModal({
     entryTime,
     entryTf: entryTf.join(MULTI_VALUE_DELIMITER),
     remarks,
+    comments,
     notionUrl,
     tradingAccountId,
     netPnlCents: parseUsdToCents(netPnlInput),
@@ -425,13 +429,14 @@ export function AddEodModal({
             </span>
           </label>
           <MultiTagPicker label="Entry TF" fieldKey="entryTf" options={EOD_ENTRY_TF_OPTIONS} values={entryTf} onChange={setEntryTf} />
+          <GroupedMultiTagPicker label="Remarks" fieldKey="remarks" groups={EOD_REMARK_GROUPS} values={remarks} onChange={setRemarks} />
           <label className="block space-y-1">
             <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-600 dark:text-zinc-500">
-              Remarks
+              Comments
             </span>
             <textarea
-              value={remarks}
-              onChange={(e) => setRemarks(e.target.value)}
+              value={comments}
+              onChange={(e) => setComments(e.target.value)}
               rows={3}
               className="min-h-[5.5rem] w-full touch-manipulation resize-y rounded-lg border border-zinc-300 bg-white px-3 py-2 text-center text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
             />

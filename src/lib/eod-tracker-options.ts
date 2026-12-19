@@ -60,6 +60,99 @@ export const EOD_RRR_OPTIONS = [
   "below 10",
 ] as const;
 
+/** Remarks tag groups (multi-select). Each group has its own pill color. */
+export const EOD_REMARK_GROUPS: readonly {
+  label: string;
+  tone: EodPillTone;
+  options: readonly string[];
+}[] = [
+  {
+    label: "General",
+    tone: "slate",
+    options: ["Market Execution", "Fib confluence", "Meticulousness", "Micro Analysis", "Conviction Play"],
+  },
+  {
+    label: "Market Session",
+    tone: "pink",
+    options: ["High Volume", "Late NY", "Frankfurt LQ", "Prior Frankfurt", "Early Asia", "Asia Range"],
+  },
+  {
+    label: "Market Condition",
+    tone: "brown",
+    options: [
+      "POI Origin IMB",
+      "Market Cycle",
+      "Sig. Supp holding",
+      "Ff new OF",
+      "Following OF",
+      "Extreme Wedge",
+      "Wedge",
+      "CPB Concept",
+      "CPB R+F",
+      "Anticipating PB",
+      "Anticipating CPB",
+      "Pre-News",
+      "Post-News",
+    ],
+  },
+  {
+    label: "POI Selection",
+    tone: "amber",
+    options: [
+      "Re-Entry",
+      "EQ Entry",
+      "EOC POI",
+      "Unmitigated zone",
+      "Deeper Mitigation",
+      "Efficient PA",
+      "POI Selection",
+      "15m POI",
+      "Sweepless Flip",
+      "MTF POI",
+      "MTF Analysis",
+    ],
+  },
+  {
+    label: "Sweep",
+    tone: "red",
+    options: [
+      "STRLQ concept",
+      "Sesh LQ Creation",
+      "Anticipating IRL",
+      "Taking out IRL",
+      "IDM Available",
+      "Swept sesh LQ",
+      "ERL sweep",
+    ],
+  },
+  {
+    label: "WIMB",
+    tone: "green",
+    options: ["Extreme WIMB mitig", "WIMB"],
+  },
+  {
+    label: "Trade management",
+    tone: "purple",
+    options: [
+      "Early Entry",
+      "Secure profits",
+      "Early BE",
+      "Modified BE",
+      "Prev pos, not BE",
+      "Trade Mgmt",
+      "TP area Assmt",
+      "Early TP",
+      "Not well priced",
+      "Well priced pos",
+      "STRL Swing High",
+      "STRL Swing Low",
+      "Swing Pos",
+    ],
+  },
+];
+
+export const EOD_REMARK_OPTIONS: readonly string[] = EOD_REMARK_GROUPS.flatMap((g) => g.options);
+
 export const EOD_ENTRY_TF_OPTIONS = ["1m", "5m", "15m", "30m", "1H", "4H", "Daily"] as const;
 
 /** Entry time slots, 24h HH:MM, one every 30 minutes ("00:00", "00:30", ..., "23:30"). */
@@ -161,6 +254,10 @@ const ENTRY_TF_TONE: Partial<Record<string, EodPillTone>> = {
   Daily: "grey",
 };
 
+const REMARK_TONE: Partial<Record<string, EodPillTone>> = Object.fromEntries(
+  EOD_REMARK_GROUPS.flatMap((g) => g.options.map((o) => [o, g.tone])),
+);
+
 export function getEodOptionTone(field: string, value: string): EodPillTone {
   switch (field) {
     case "weekday":
@@ -200,6 +297,8 @@ export function getEodOptionTone(field: string, value: string): EodPillTone {
       return RRR_TONE[value] ?? "grey";
     case "entryTf":
       return ENTRY_TF_TONE[value] ?? "grey";
+    case "remarks":
+      return REMARK_TONE[value] ?? "grey";
     default:
       return "grey";
   }

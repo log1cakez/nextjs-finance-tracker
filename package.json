@@ -15,7 +15,8 @@
     "db:encrypt-transactions": "tsx scripts/backfill-transaction-payloads.ts",
     "db:encrypt-accounts": "tsx scripts/backfill-financial-account-payloads.ts",
     "db:encrypt-eod-trading-money": "tsx scripts/backfill-eod-trading-money-payloads.ts",
-    "db:seed": "tsx scripts/seed-dummy-data.ts"
+    "db:seed": "tsx scripts/seed-dummy-data.ts",
+    "db:migrate-eod-remarks": "tsx scripts/migrate-eod-remarks-to-comments.ts"
   },
   "dependencies": {
     "@auth/drizzle-adapter": "^1.11.1",
