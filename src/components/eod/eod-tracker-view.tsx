@@ -48,6 +48,7 @@ type EodSortColumn =
   | "entryTime"
   | "entryTf"
   | "remarks"
+  | "comments"
   | "notion"
   | "date";
 
@@ -101,7 +102,9 @@ function rowComparableString(row: EodTrackerRow, column: EodSortColumn): string 
     case "entryTf":
       return row.entryTf;
     case "remarks":
-      return row.remarks;
+      return row.remarks.join(", ");
+    case "comments":
+      return row.comments;
     case "notion":
       return row.notionUrl.trim();
     default:
@@ -239,6 +242,7 @@ function EodMobileRowCard({
             entryTime: row.entryTime,
             entryTf: row.entryTf,
             remarks: row.remarks,
+            comments: row.comments,
             notionUrl: row.notionUrl,
             tradingAccountId: row.tradingAccountId,
             netPnlCents: row.netPnlCents,
@@ -304,8 +308,11 @@ function EodMobileRowCard({
           <PillList items={splitMultiValue(row.entryTf)} fieldKey="entryTf" align="start" />
         </FieldLine>
         <FieldLine label="Remarks">
-          {row.remarks ? (
-            <span className="whitespace-pre-wrap text-zinc-700 dark:text-zinc-300">{row.remarks}</span>
+          <PillList items={row.remarks} fieldKey="remarks" align="start" />
+        </FieldLine>
+        <FieldLine label="Comments">
+          {row.comments ? (
+            <span className="whitespace-pre-wrap text-zinc-700 dark:text-zinc-300">{row.comments}</span>
           ) : (
             <span className="text-zinc-400 dark:text-zinc-500">—</span>
           )}
@@ -345,6 +352,7 @@ const SORTABLE: { column: EodSortColumn; label: string }[] = [
   { column: "entryTime", label: "Entry Time" },
   { column: "entryTf", label: "Entry" },
   { column: "remarks", label: "Remarks" },
+  { column: "comments", label: "Comments" },
   { column: "notion", label: "Notion" },
   { column: "date", label: "Date" },
 ];
@@ -674,25 +682,27 @@ export function EodTrackerView({
                   ))}
                 </ul>
                 <div className="hidden min-w-0 overflow-x-auto rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950 md:block">
-                  <table className="w-full min-w-[80rem] table-fixed border-collapse text-center text-xs">
+                  <table className="w-full min-w-[96rem] table-fixed border-collapse text-center text-xs">
                     <colgroup>
-                      <col className="w-[7%]" />
-                      <col className="w-[7%]" />
-                      <col className="w-[7%]" />
-                      <col className="w-[7%]" />
-                      <col className="w-[7%]" />
-                      <col className="w-[6%]" />
-                      <col className="w-[5%]" />
-                      <col className="w-[6%]" />
-                      <col className="w-[6%]" />
-                      <col className="w-[6%]" />
-                      <col className="w-[5%]" />
-                      <col className="w-[4%]" />
-                      <col className="w-[10%]" />
-                      <col className="w-[6%]" />
-                      <col className="w-[6%]" />
-                      <col className="w-[6%]" />
-                      <col className="w-[5%]" />
+                      <col className="w-[6%]" />{/* Weekday */}
+                      <col className="w-[6%]" />{/* Account */}
+                      <col className="w-[6%]" />{/* Session */}
+                      <col className="w-[6%]" />{/* Timeframe EOF */}
+                      <col className="w-[6%]" />{/* POI */}
+                      <col className="w-[5%]" />{/* Trend */}
+                      <col className="w-[4%]" />{/* Pos. */}
+                      <col className="w-[5%]" />{/* Risk */}
+                      <col className="w-[5%]" />{/* Result */}
+                      <col className="w-[5%]" />{/* Net P&L */}
+                      <col className="w-[4%]" />{/* RRR */}
+                      <col className="w-[5%]" />{/* Time */}
+                      <col className="w-[4%]" />{/* Entry Time */}
+                      <col className="w-[4%]" />{/* Entry TF */}
+                      <col className="w-[9%]" />{/* Remarks */}
+                      <col className="w-[8%]" />{/* Comments */}
+                      <col className="w-[3%]" />{/* Notion */}
+                      <col className="w-[5%]" />{/* Date */}
+                      <col className="w-[4%]" />{/* Actions */}
                     </colgroup>
                     <thead className="bg-zinc-100/95 text-zinc-600 dark:bg-zinc-900/70 dark:text-zinc-400">
                       <tr className="[&>th]:border-b [&>th]:border-zinc-200 [&>th]:px-2.5 [&>th]:py-2.5 [&>th]:text-center [&>th]:align-bottom [&>th]:font-medium [&>th]:leading-snug [&>th]:whitespace-normal dark:[&>th]:border-zinc-800 sm:[&>th]:px-3 md:[&>th]:px-3.5">
@@ -772,8 +782,11 @@ export function EodTrackerView({
                             <td>
                               <PillList items={splitMultiValue(row.entryTf)} fieldKey="entryTf" />
                             </td>
+                            <td>
+                              <PillList items={row.remarks} fieldKey="remarks" />
+                            </td>
                             <td className="min-w-0 break-words text-center text-zinc-700 dark:text-zinc-300">
-                              {row.remarks || "-"}
+                              {row.comments || "-"}
                             </td>
                             <td className="min-w-0 text-center">
                               {row.notionUrl.trim() ? (
@@ -811,6 +824,7 @@ export function EodTrackerView({
                                     entryTime: row.entryTime,
                                     entryTf: row.entryTf,
                                     remarks: row.remarks,
+                                    comments: row.comments,
                                     notionUrl: row.notionUrl,
                                     tradingAccountId: row.tradingAccountId,
                                     netPnlCents: row.netPnlCents,

@@ -12,7 +12,8 @@ export type EodRowAnalytics = {
   timeRange: string;
   entryTime: string;
   entryTf: string;
-  remarks: string;
+  remarks: string[];
+  comments: string;
 };
 
 export function eodRowsForCalendarMonth(
@@ -53,10 +54,10 @@ function countMultiField(
   return out;
 }
 
-const REMARKS_MAX = 280;
+const COMMENTS_MAX = 280;
 
 function compactTrade(row: EodRowAnalytics) {
-  const remarks = row.remarks.trim();
+  const comments = row.comments.trim();
   return {
     date: row.tradeDate.slice(0, 10),
     session: row.session || null,
@@ -70,8 +71,9 @@ function compactTrade(row: EodRowAnalytics) {
     timeRange: row.timeRange || null,
     entryTime: row.entryTime || null,
     entryTf: row.entryTf || null,
-    remarks:
-      remarks.length > REMARKS_MAX ? `${remarks.slice(0, REMARKS_MAX)}…` : remarks || null,
+    remarks: row.remarks,
+    comments:
+      comments.length > COMMENTS_MAX ? `${comments.slice(0, COMMENTS_MAX)}…` : comments || null,
   };
 }
 

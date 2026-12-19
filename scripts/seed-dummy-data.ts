@@ -440,7 +440,7 @@ function buildEodSeedRows(
     timeRange: s.timeRange,
     entryTime: entryTimeFromRange(s.timeRange),
     entryTf: s.entryTf,
-    remarks: s.remarks,
+    comments: s.remarks,
     notionUrl: s.notionUrl ?? "",
   };
   });
@@ -455,12 +455,12 @@ async function seedEodTrackerRows(
     const existingMarker = await db.query.eodTrackerRows.findFirst({
       where: and(
         eq(eodTrackerRows.userId, userId),
-        like(eodTrackerRows.remarks, `%${EOD_SEED_MARKER}%`),
+        like(eodTrackerRows.comments, `%${EOD_SEED_MARKER}%`),
       ),
     });
     if (existingMarker) {
       console.log(
-        `EOD seed rows already present (remarks contain "${EOD_SEED_MARKER}"). Set SEED_FORCE=1 to insert another batch.`,
+        `EOD seed rows already present (comments contain "${EOD_SEED_MARKER}"). Set SEED_FORCE=1 to insert another batch.`,
       );
       return;
     }
@@ -1000,7 +1000,7 @@ async function main() {
   await seedEodTrackerRows(db, userId, force);
 
   console.log(
-    `Done. Seeded user ${email}: ${catRows.length} categories, 3 accounts, ${txValues.length} transactions, 4 recurring templates, 2 loans (receivable + payable with one payment), plus EOD journal rows (see remarks ${EOD_SEED_MARKER}).`,
+    `Done. Seeded user ${email}: ${catRows.length} categories, 3 accounts, ${txValues.length} transactions, 4 recurring templates, 2 loans (receivable + payable with one payment), plus EOD journal rows (see comments ${EOD_SEED_MARKER}).`,
   );
 }
 

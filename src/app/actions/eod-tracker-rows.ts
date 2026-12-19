@@ -11,6 +11,7 @@ import {
   EOD_ENTRY_TIME_OPTIONS,
   EOD_POI_OPTIONS,
   EOD_POSITION_OPTIONS,
+  EOD_REMARK_OPTIONS,
   EOD_RESULT_OPTIONS,
   EOD_RISK_TYPE_OPTIONS,
   EOD_RRR_OPTIONS,
@@ -62,6 +63,18 @@ function needsEodNotionUrlMigration(error: unknown): boolean {
   }
   return e?.cause?.code === "42703" && msg.includes("eod_tracker_row");
 }
+
+/** Missing `remarks_json` / `comments` columns (run scripts/migrate-eod-remarks-to-comments.ts). */
+function needsEodRemarksMigration(error: unknown): boolean {
+  const msg = errorText(error).toLowerCase();
+  return (
+    (msg.includes("remarks_json") || msg.includes("\"comments\"")) &&
+    (msg.includes("does not exist") || msg.includes("unknown"))
+  );
+}
+
+const EOD_REMARKS_MIGRATION_MSG =
+  "EOD table needs the Remarks/Comments migration. Run `npm run db:migrate-eod-remarks`, then refresh.";
 
 /** Missing `entry_time` column on `eod_tracker_row` (pre-migration database). */
 function needsEodEntryTimeMigration(error: unknown): boolean {
@@ -170,7 +183,8 @@ const createPayloadSchema = z.object({
       "Entry time must be on a 30-minute interval",
     ),
   entryTf: optionalFrom(EOD_ENTRY_TF_OPTIONS),
-  remarks: z.string().max(5000),
+  remarks: multiFrom(EOD_REMARK_OPTIONS),
+  comments: z.string().max(5000),
   notionUrl: z
     .string()
     .max(2000)
@@ -206,7 +220,8 @@ export type EodTrackerRow = {
   timeRange: string;
   entryTime: string;
   entryTf: string;
-  remarks: string;
+  remarks: string[];
+  comments: string;
   notionUrl: string;
   createdAt: string;
   updatedAt: string;
@@ -236,7 +251,8 @@ export async function listEodTrackerRows(): Promise<EodTrackerRow[]> {
         timeRange: eodTrackerRows.timeRange,
         entryTime: eodTrackerRows.entryTime,
         entryTf: eodTrackerRows.entryTf,
-        remarks: eodTrackerRows.remarks,
+        remarksJson: eodTrackerRows.remarksJson,
+        comments: eodTrackerRows.comments,
         notionUrl: eodTrackerRows.notionUrl,
         createdAt: eodTrackerRows.createdAt,
         updatedAt: eodTrackerRows.updatedAt,
@@ -263,7 +279,8 @@ export async function listEodTrackerRows(): Promise<EodTrackerRow[]> {
       timeRange: r.timeRange,
       entryTime: r.entryTime,
       entryTf: r.entryTf,
-      remarks: r.remarks,
+      remarks: parseJsonStringArray(r.remarksJson),
+      comments: r.comments,
       notionUrl: r.notionUrl,
       createdAt: r.createdAt.toISOString(),
       updatedAt: r.updatedAt.toISOString(),
@@ -285,6 +302,9 @@ export async function listEodTrackerRows(): Promise<EodTrackerRow[]> {
   } catch (error) {
     if (isMissingRowsTable(error)) {
       return [];
+    }
+    if (needsEodRemarksMigration(error)) {
+      throw new Error(EOD_REMARKS_MIGRATION_MSG);
     }
     if (needsEodNotionUrlMigration(error)) {
       throw new Error(
@@ -324,7 +344,8 @@ export async function getEodTrackerRowsForExcel(userId: string): Promise<EodTrac
         timeRange: eodTrackerRows.timeRange,
         entryTime: eodTrackerRows.entryTime,
         entryTf: eodTrackerRows.entryTf,
-        remarks: eodTrackerRows.remarks,
+        remarksJson: eodTrackerRows.remarksJson,
+        comments: eodTrackerRows.comments,
         notionUrl: eodTrackerRows.notionUrl,
         createdAt: eodTrackerRows.createdAt,
         updatedAt: eodTrackerRows.updatedAt,
@@ -352,7 +373,8 @@ export async function getEodTrackerRowsForExcel(userId: string): Promise<EodTrac
       timeRange: normalizeTimeRange(r.timeRange),
       entryTime: r.entryTime,
       entryTf: r.entryTf,
-      remarks: r.remarks,
+      remarks: parseJsonStringArray(r.remarksJson),
+      comments: r.comments,
       notionUrl: r.notionUrl,
       createdAt: r.createdAt.toISOString(),
       updatedAt: r.updatedAt.toISOString(),
@@ -360,6 +382,9 @@ export async function getEodTrackerRowsForExcel(userId: string): Promise<EodTrac
   } catch (error) {
     if (isMissingRowsTable(error)) {
       return [];
+    }
+    if (needsEodRemarksMigration(error)) {
+      throw new Error(EOD_REMARKS_MIGRATION_MSG);
     }
     if (needsEodNotionUrlMigration(error)) {
       throw new Error(
@@ -416,7 +441,8 @@ export async function createEodTrackerRowWithData(
     timeRange: normalizeTimeRange(d.timeRange),
     entryTime: d.entryTime,
     entryTf: d.entryTf,
-    remarks: d.remarks.trim(),
+    remarksJson: JSON.stringify(d.remarks),
+    comments: d.comments.trim(),
     notionUrl: d.notionUrl.trim(),
   };
 
@@ -455,6 +481,9 @@ export async function createEodTrackerRowWithData(
         error:
           "EOD row table is missing or out of date. Run `npm run db:push` (or `npm run db:migrate`) then refresh.",
       };
+    }
+    if (needsEodRemarksMigration(error)) {
+      return { error: EOD_REMARKS_MIGRATION_MSG };
     }
     if (needsEodNotionUrlMigration(error)) {
       return {
@@ -506,7 +535,8 @@ export async function updateEodTrackerRowWithData(
         timeRange: normalizeTimeRange(d.timeRange),
         entryTime: d.entryTime,
         entryTf: d.entryTf,
-        remarks: d.remarks.trim(),
+        remarksJson: JSON.stringify(d.remarks),
+        comments: d.comments.trim(),
         notionUrl: d.notionUrl.trim(),
         updatedAt: new Date(),
       })
@@ -518,6 +548,9 @@ export async function updateEodTrackerRowWithData(
     revalidatePath("/eod-tracker");
     return { ok: true };
   } catch (error) {
+    if (needsEodRemarksMigration(error)) {
+      return { error: EOD_REMARKS_MIGRATION_MSG };
+    }
     if (needsEodNotionUrlMigration(error)) {
       return {
         error:
